@@ -10,6 +10,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+import ru.indeece.transport.UpstreamExchangeDeadline;
 
 /**
  * Создаёт HTTP-клиенты с ограниченными пулами соединений и таймаутами.
@@ -17,10 +19,17 @@ import org.springframework.web.client.RestClient;
 @Configuration
 public class HttpClientConfiguration {
     @Bean(destroyMethod = "close")
-    CloseableHttpClient upstreamHttpClient(PoolingHttpClientConnectionManager connectionPool) {
+    UpstreamExchangeDeadline exchangeDeadline(UpstreamProperties settings) {
+        return new UpstreamExchangeDeadline(settings.maxResponseBytes());
+    }
+
+    @Bean(destroyMethod = "close")
+    CloseableHttpClient upstreamHttpClient(PoolingHttpClientConnectionManager connectionPool,
+            UpstreamExchangeDeadline deadline) {
         return HttpClients.custom()
                 .setConnectionManager(connectionPool)
                 .setConnectionManagerShared(true)
+                .addExecInterceptorFirst("exchange-deadline", deadline)
                 .disableAutomaticRetries()
                 .disableRedirectHandling()
                 .build();
@@ -46,6 +55,9 @@ public class HttpClientConfiguration {
         factory.setReadTimeout(endpoint.readTimeout());
         return RestClient.builder()
                 .baseUrl(endpoint.baseUrl())
+                .defaultStatusHandler(status -> !status.isError() && status.value() != 200, (request, response) -> {
+                    throw new RestClientException("Unexpected upstream status " + response.getStatusCode());
+                })
                 .requestFactory(factory)
                 .build();
     }

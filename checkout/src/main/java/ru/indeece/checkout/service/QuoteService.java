@@ -31,7 +31,7 @@ public class QuoteService {
         }
 
         AvailabilityResponse availability = response.items().getFirst();
-        if (availability == null || !sku.equals(availability.sku())) {
+        if (availability == null || !sku.equals(availability.sku()) || availability.quantity() < 0) {
             throw new RestClientException("Invalid batch response");
         }
         return new QuoteResponse(sku, availability.available(), PRICE, "RUB");
