@@ -19,6 +19,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -150,9 +152,11 @@ class QuoteControllerTest {
         assertEquals(200, request().statusCode());
     }
 
-    @Test
-    void malformedBatchResponseReturnsTransportError() throws Exception {
-        upstreamBody = "{\"items\":[null]}";
+    @ParameterizedTest
+    @ValueSource(strings = {"null", "{\"sku\":\"SKU-001\",\"available\":true}",
+            "{\"sku\":\"SKU-001\",\"quantity\":10}", "{\"sku\":\"SKU-001\",\"available\":true,\"quantity\":-1}"})
+    void malformedBatchResponseReturnsTransportError(String item) throws Exception {
+        upstreamBody = "{\"items\":[" + item + "]}";
         HttpResponse<String> response = request();
         assertEquals(502, response.statusCode());
         assertTrue(response.body().contains("upstream_transport"));

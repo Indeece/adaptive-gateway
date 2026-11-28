@@ -22,7 +22,7 @@ foreach ($service in $services) {
     $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, $service.Port)
     try { $listener.Start() } finally { $listener.Stop() }
 }
-$logDirectory = Join-Path $projectRoot ('target/health-smoke/' + [guid]::NewGuid().ToString('N'))
+$logDirectory = Join-Path $projectRoot ('results/health-smoke/' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $logDirectory -Force | Out-Null
 
 function Assert-Up($service, $path) {

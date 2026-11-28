@@ -90,7 +90,7 @@ class InventoryStub(BaseHTTPRequestHandler):
 
 
 def main():
-    logs = ROOT / "target" / "error-chain-smoke" / uuid4().hex
+    logs = ROOT / "results" / "error-chain-smoke" / uuid4().hex
     logs.mkdir(parents=True)
     with ThreadingHTTPServer(("127.0.0.1", 0), InventoryStub) as stub:
         server_thread = threading.Thread(target=stub.serve_forever, daemon=True)
