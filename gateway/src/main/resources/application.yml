@@ -35,6 +35,7 @@ admission:
   queue-wait: ${GATEWAY_QUOTES_QUEUE_WAIT:250ms}
 
 upstream:
+  max-response-bytes: 4096
   connect-timeout: 100ms
   connection-request-timeout: 100ms
   socket-timeout: 650ms

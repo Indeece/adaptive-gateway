@@ -8,6 +8,6 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  */
 @ConfigurationProperties("upstream")
 public record UpstreamProperties(Duration connectTimeout, Duration connectionRequestTimeout,
-        Duration socketTimeout, int maxConnections, int maxConnectionsPerRoute,
+        Duration socketTimeout, int maxConnections, int maxConnectionsPerRoute, int maxResponseBytes,
         UpstreamEndpointProperties inventory, UpstreamEndpointProperties checkout) {
 }

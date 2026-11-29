@@ -29,6 +29,7 @@ observability:
     interval: 1s
 
 upstream:
+  max-response-bytes: 4096
   connect-timeout: 100ms
   connection-request-timeout: 100ms
   socket-timeout: 650ms

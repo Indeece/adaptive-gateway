@@ -16,6 +16,7 @@
     <name>adaptive-gateway</name>
     <description>Экспериментальный стенд адаптивного допуска HTTP-запросов</description>
     <modules>
+        <module>http-transport</module>
         <module>gateway</module>
         <module>checkout</module>
         <module>inventory</module>
