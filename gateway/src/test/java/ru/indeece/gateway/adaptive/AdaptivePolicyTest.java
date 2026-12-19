@@ -2,6 +2,7 @@ package ru.indeece.gateway.adaptive;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -14,7 +15,7 @@ import ru.indeece.gateway.config.AdaptivePolicyProperties;
 /** Проверяет численные границы политики и переходы между окнами на искусственных наблюдениях. */
 class AdaptivePolicyTest {
     private final AdaptivePolicy policy = new AdaptivePolicy(new AdaptivePolicyProperties(2, 8, 10, 10000,
-            Duration.ofMillis(40), Duration.ofMillis(80), 5, 20, 80, 70, 2));
+            Duration.ofMillis(40), Duration.ofMillis(80), 5, 20, 80, 70, 2, Duration.ofSeconds(2), Path.of("test.jsonl")));
 
     @ParameterizedTest
     @CsvSource({

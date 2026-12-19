@@ -41,6 +41,18 @@ public class QuoteAdmission {
         return gate.queued();
     }
 
+    public AdmissionSnapshot snapshot() {
+        return gate.snapshot();
+    }
+
+    public AdmissionSnapshot closeDemandWindow() {
+        return gate.closeDemandWindow();
+    }
+
+    public void updateLimit(int limit) {
+        gate.updateLimit(limit);
+    }
+
     private RoutePermit acquirePermit() {
         try {
             return gate.acquire(queueWait).orElseThrow(QuoteAdmissionException::overloaded);

@@ -45,8 +45,7 @@ public final class AdaptivePolicy {
                 || 100L * window.quoteFailures() > settings.healthyFailurePercent() * quoteTotal) {
             return hold(limit, "Показатели между порогами");
         }
-        long demandThreshold = Math.ceilDiv((long) settings.demandPercent() * limit, 100);
-        if (window.localQuoteRejections() == 0 && window.maxActiveQuotes() < demandThreshold) {
+        if (!window.hasQuoteDemand(limit, settings.demandPercent())) {
             return hold(limit, "Нет признаков спроса на quotes");
         }
         return onHealthyWindow(previous);

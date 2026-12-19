@@ -5,5 +5,6 @@ package ru.indeece.gateway.config;
  */
 public enum AdmissionMode {
     B0,
-    B1
+    B1,
+    B2
 }

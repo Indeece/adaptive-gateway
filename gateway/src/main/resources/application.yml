@@ -34,6 +34,8 @@ admission:
   queue-capacity: ${GATEWAY_QUOTES_QUEUE_CAPACITY:8}
   queue-wait: ${GATEWAY_QUOTES_QUEUE_WAIT:250ms}
   adaptive:
+    interval: 2s
+    decision-file: ${GATEWAY_DECISION_FILE:target/snapshots/decisions.jsonl}
     min-limit: 2
     max-limit: 8
     min-samples: 10
