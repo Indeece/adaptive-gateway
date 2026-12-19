@@ -1,11 +1,14 @@
 package ru.indeece.gateway.controller;
 
+import java.util.Optional;
+import java.util.function.Supplier;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import ru.indeece.gateway.adaptive.WindowCollector;
 import ru.indeece.gateway.admission.QuoteAdmission;
 import ru.indeece.gateway.dto.AvailabilityResponse;
 import ru.indeece.gateway.dto.QuoteResponse;
@@ -21,20 +24,24 @@ public class GatewayController {
     private final RestClient checkoutClient;
     private final GatewayMetrics metrics;
     private final QuoteAdmission quoteAdmission;
+    private final Optional<WindowCollector> windows;
 
     public GatewayController(@Qualifier("inventoryClient") RestClient inventoryClient,
                              @Qualifier("checkoutClient") RestClient checkoutClient,
                              GatewayMetrics metrics,
-                             QuoteAdmission quoteAdmission) {
+                             QuoteAdmission quoteAdmission,
+                             Optional<WindowCollector> windows) {
         this.inventoryClient = inventoryClient;
         this.checkoutClient = checkoutClient;
         this.metrics = metrics;
         this.quoteAdmission = quoteAdmission;
+        this.windows = windows;
     }
 
     @GetMapping("/availability/{sku}")
     public AvailabilityResponse getAvailability(@PathVariable String sku) {
-        return metrics.measure(GatewayRoute.AVAILABILITY, () -> requestAvailability(sku));
+        return metrics.measure(GatewayRoute.AVAILABILITY,
+                () -> observeUpstream(GatewayRoute.AVAILABILITY, () -> requestAvailability(sku)));
     }
 
     private AvailabilityResponse requestAvailability(String sku) {
@@ -50,7 +57,15 @@ public class GatewayController {
 
     @GetMapping("/quotes/{sku}")
     public QuoteResponse getQuote(@PathVariable String sku) {
-        return metrics.measure(GatewayRoute.QUOTES, () -> quoteAdmission.execute(() -> requestQuote(sku)));
+        return metrics.measure(GatewayRoute.QUOTES, () -> quoteAdmission.execute(
+                () -> observeUpstream(GatewayRoute.QUOTES, () -> requestQuote(sku))));
+    }
+
+    private <T> T observeUpstream(GatewayRoute route, Supplier<T> request) {
+        if (windows.isPresent()) {
+            return windows.get().observe(route, request);
+        }
+        return request.get();
     }
 
     private QuoteResponse requestQuote(String sku) {

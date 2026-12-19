@@ -20,6 +20,7 @@ import tools.jackson.databind.ObjectWriter;
 import tools.jackson.databind.SerializationFeature;
 import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
 import org.apache.hc.core5.pool.PoolStats;
+import ru.indeece.gateway.admission.QuoteAdmission;
 import ru.indeece.gateway.config.ObservabilityProperties;
 
 /**
@@ -38,16 +39,18 @@ public class ResourceSnapshotLogger {
     private long sequence;
     private final PoolingHttpClientConnectionManager connectionPool;
     private final GatewayMetrics gatewayMetrics;
+    private final QuoteAdmission admission;
 
     public ResourceSnapshotLogger(ObjectMapper mapper, MeterRegistry meters,
             PoolingHttpClientConnectionManager connectionPool, GatewayMetrics gatewayMetrics,
-            ObservabilityProperties settings) throws IOException {
+            ObservabilityProperties settings, QuoteAdmission admission) throws IOException {
         this.jsonWriter = mapper.writer().without(SerializationFeature.INDENT_OUTPUT);
         this.meters = meters;
         this.file = settings.snapshots().file().toAbsolutePath();
         this.runId = settings.runId();
         this.connectionPool = connectionPool;
         this.gatewayMetrics = gatewayMetrics;
+        this.admission = admission;
         Files.createDirectories(this.file.getParent());
         try (var writer = Files.newBufferedWriter(this.file, StandardCharsets.UTF_8,
                 StandardOpenOption.CREATE, StandardOpenOption.APPEND)) {
@@ -80,6 +83,7 @@ public class ResourceSnapshotLogger {
         }
         snapshot.put("httpRoutes", httpRoutes);
         snapshot.put("routes", gatewayMetrics.snapshot());
+        snapshot.put("admission", admission.snapshot());
         Files.writeString(file, jsonWriter.writeValueAsString(snapshot) + "\n",
                 StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
     }

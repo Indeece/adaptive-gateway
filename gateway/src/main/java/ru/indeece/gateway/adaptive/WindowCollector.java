@@ -1,19 +1,30 @@
 package ru.indeece.gateway.adaptive;
 
 import java.util.function.Supplier;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 import ru.indeece.gateway.admission.AdmissionSnapshot;
 import ru.indeece.gateway.admission.QuoteAdmission;
+import ru.indeece.gateway.config.AdaptivePolicyProperties;
 import ru.indeece.gateway.monitoring.GatewayRoute;
 
 /** Записывает завершения исходящих вызовов и передаёт закрытый буфер планировщику для расчёта p90. */
+@Component
+@ConditionalOnProperty(name = "admission.mode", havingValue = "B2")
 public final class WindowCollector {
     private final QuoteAdmission admission;
     private final int capacity;
     private WindowBuffer current;
 
-    public WindowCollector(QuoteAdmission admission, int capacity) {
+    @Autowired
+    public WindowCollector(QuoteAdmission admission, AdaptivePolicyProperties settings) {
+        this(admission, settings.latencyCapacity());
+    }
+
+    WindowCollector(QuoteAdmission admission, int capacity) {
         this.admission = admission;
         this.capacity = capacity;
         current = new WindowBuffer(capacity);

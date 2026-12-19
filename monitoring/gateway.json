@@ -99,13 +99,14 @@
     {
       "id": 9,
       "type": "timeseries",
-      "title": "Занятые слоты и очередь quotes в B1",
+      "title": "Лимит, занятые слоты и очередь quotes в B1 и B2",
       "datasource": {"type":"prometheus","uid":"prometheus"},
       "gridPos": { "x": 0, "y": 32, "w": 24, "h": 8 },
       "fieldConfig": { "defaults": { "unit": "short", "min": 0 }, "overrides": [] },
       "targets": [
         {"refId":"A","expr":"gateway_quotes_admitted","legendFormat":"Допущены"},
-        {"refId":"B","expr":"gateway_quotes_queued","legendFormat":"Ждут слота"}
+        {"refId":"B","expr":"gateway_quotes_queued","legendFormat":"Ждут слота"},
+        {"refId":"C","expr":"gateway_quotes_limit","legendFormat":"Лимит"}
       ]
     }
   ]

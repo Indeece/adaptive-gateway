@@ -17,4 +17,9 @@ public record WindowStats(List<Long> availabilityLatencyNanos, int availabilityF
         int rank = Math.toIntExact(Math.ceilDiv(9L * availabilityLatencyNanos.size(), 10));
         return availabilityLatencyNanos.get(rank - 1);
     }
+
+    boolean hasQuoteDemand(int limit, int demandPercent) {
+        long threshold = Math.ceilDiv((long) demandPercent * limit, 100);
+        return localQuoteRejections > 0 || maxActiveQuotes >= threshold;
+    }
 }
