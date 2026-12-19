@@ -14,6 +14,9 @@ public final class RouteGate {
     private final Deque<Object> waiting = new ArrayDeque<>();
     private int limit;
     private int active;
+    private long version;
+    private int peakAtAdmission;
+    private int rejections;
 
     public RouteGate(int limit) {
         this(limit, 0);
@@ -28,7 +31,8 @@ public final class RouteGate {
     }
 
     public synchronized Optional<RoutePermit> tryAcquire() {
-        if (active >= limit || !waiting.isEmpty()) {
+        if (!canEnterImmediately()) {
+            rejections++;
             return Optional.empty();
         }
         return Optional.of(issuePermit());
@@ -43,9 +47,12 @@ public final class RouteGate {
             throw new InterruptedException();
         }
 
-        Optional<RoutePermit> immediate = tryAcquire();
-        if (immediate.isPresent() || waiting.size() >= queueCapacity || waitNanos == 0) {
-            return immediate;
+        if (canEnterImmediately()) {
+            return Optional.of(issuePermit());
+        }
+        if (waiting.size() >= queueCapacity || waitNanos == 0) {
+            rejections++;
+            return Optional.empty();
         }
 
         Object position = new Object();
@@ -62,6 +69,7 @@ public final class RouteGate {
                 }
                 TimeUnit.NANOSECONDS.timedWait(this, remaining);
             }
+            rejections++;
             return Optional.empty();
         } finally {
             waiting.remove(position);
@@ -70,8 +78,32 @@ public final class RouteGate {
     }
 
     public synchronized void updateLimit(int limit) {
+        if (this.limit == limit) {
+            return;
+        }
         this.limit = requirePositiveLimit(limit);
+        version++;
+        resetDemand();
         notifyAll();
+    }
+
+    public synchronized AdmissionSnapshot snapshot() {
+        return new AdmissionSnapshot(limit, version, active, waiting.size(), peakAtAdmission, rejections);
+    }
+
+    public synchronized AdmissionSnapshot closeDemandWindow() {
+        AdmissionSnapshot closed = snapshot();
+        resetDemand();
+        return closed;
+    }
+
+    private void resetDemand() {
+        peakAtAdmission = 0;
+        rejections = 0;
+    }
+
+    private boolean canEnterImmediately() {
+        return active < limit && waiting.isEmpty();
     }
 
     public synchronized int active() {
@@ -92,6 +124,7 @@ public final class RouteGate {
     private RoutePermit issuePermit() {
         RoutePermit permit = new RoutePermit(this);
         active++;
+        peakAtAdmission = Math.max(peakAtAdmission, active);
         return permit;
     }
 
