@@ -33,6 +33,18 @@ admission:
   quotes-limit: ${GATEWAY_QUOTES_LIMIT:4}
   queue-capacity: ${GATEWAY_QUOTES_QUEUE_CAPACITY:8}
   queue-wait: ${GATEWAY_QUOTES_QUEUE_WAIT:250ms}
+  adaptive:
+    min-limit: 2
+    max-limit: 8
+    min-samples: 10
+    latency-capacity: 10000
+    healthy-latency: 40ms
+    slow-latency: 80ms
+    healthy-failure-percent: 5
+    high-failure-percent: 20
+    demand-percent: 80
+    decrease-to-percent: 70
+    consecutive-windows: 2
 
 upstream:
   max-response-bytes: 4096
