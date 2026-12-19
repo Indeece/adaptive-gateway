@@ -32,6 +32,7 @@ class AdaptiveSchedulerTest {
     private AdaptiveScheduler scheduler;
     private Path file;
     private long nanos;
+    private long epochMillis;
 
     @BeforeEach
     void start(@TempDir Path temp) throws IOException {
@@ -40,7 +41,8 @@ class AdaptiveSchedulerTest {
                 5, 20, 80, 70, 2, Duration.ofSeconds(2), file);
         scheduler = new AdaptiveScheduler(windows, admission, settings, new ObservabilityProperties("test", null), json);
         nanos = System.nanoTime();
-        scheduler.evaluateWindow(nanos, 1000);
+        epochMillis = System.currentTimeMillis();
+        scheduler.evaluateWindow(nanos, epochMillis);
     }
 
     @Test
@@ -74,6 +76,31 @@ class AdaptiveSchedulerTest {
     }
 
     @Test
+    void emptyWindowBreaksBadStreakWithoutLosingTheNextSignal() throws IOException {
+        failQuotes();
+        advance(2);
+        advance(2);
+        failQuotes();
+        advance(2);
+
+        var rows = Files.readAllLines(file);
+        JsonNode empty = json.readTree(rows.get(2));
+        assertTrue(empty.get("usable").asBoolean());
+        assertTrue(empty.get("quotesFailureRate").isNull());
+        assertTrue(empty.get("availabilityP90Nanos").isNull());
+        assertFalse(empty.get("demand").asBoolean());
+        assertEquals(0, empty.at("/decision/badStreak").asInt());
+        JsonNode next = json.readTree(rows.getLast());
+        assertEquals(empty.get("endEpochMs"), next.get("startEpochMs"));
+        assertEquals(1, next.at("/decision/badStreak").asInt());
+        assertEquals(8, admission.snapshot().limit());
+
+        failQuotes();
+        advance(2);
+        assertEquals(5, admission.snapshot().limit());
+    }
+
+    @Test
     void overflowInvalidatesEvenAnOtherwiseBadWindow() throws IOException {
         failQuotes();
         advance(2);
@@ -100,7 +127,9 @@ class AdaptiveSchedulerTest {
     }
 
     private void advance(int seconds) throws IOException {
-        nanos += Duration.ofSeconds(seconds).toNanos();
-        scheduler.evaluateWindow(nanos, nanos / 1_000_000);
+        Duration elapsed = Duration.ofSeconds(seconds);
+        nanos += elapsed.toNanos();
+        epochMillis += elapsed.toMillis();
+        scheduler.evaluateWindow(nanos, epochMillis);
     }
 }
